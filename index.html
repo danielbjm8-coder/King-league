@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>King 👑 League</title>
+<meta name="claude:search" content="Application mobile en français pour un tournoi eFootball Mobile : joueurs, matchs créés automatiquement ou à la main, classement automatique. Style noir et or.">
+<style>
+:root{color-scheme:dark;--fond:#0F0F0F;--carte:#1C1C1F;--trait:#2E2E33;--or:#D4A32A;--gris:#A8A8B0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--fond);color:#fff;font:16px/1.5 Barlow,system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--fond);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--fond);z-index:9}
+.titre{display:flex;gap:10px;align-items:center;padding:10px 16px;font:italic 800 26px "Barlow Condensed",sans-serif;color:var(--or)}
+.titre label{margin-left:auto;font:14px Barlow,sans-serif;color:var(--gris)}
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--trait)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0}
+nav button[aria-current]{border-color:var(--or);color:var(--or)}
+main{max-width:640px;margin:auto;padding:16px}
+main>*{margin-bottom:12px}
+button,input,select{font:16px Barlow,sans-serif;color:#fff;background:var(--carte);border:1px solid var(--trait);border-radius:6px;padding:10px;max-width:100%}
+button{font-weight:600;cursor:pointer}
+.or{background:var(--or);color:var(--fond);border:0}
+.carte,form{display:grid;gap:10px;background:var(--carte);border:1px solid var(--trait);border-radius:6px;padding:12px}
+form input,form select{background:var(--fond);width:100%}
+.ligne{display:flex;align-items:center;gap:10px}
+.ligne span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ligne input{width:64px;background:var(--fond);text-align:center}
+img{width:36px;height:36px;object-fit:contain}
+.cache{position:absolute;opacity:0;width:1px;height:1px}
+label:focus-within,:focus-visible{outline:2px solid var(--or)}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px 4px;border-bottom:1px solid var(--trait);text-align:center}
+td:nth-child(2),th:nth-child(2){text-align:left}
+p{color:var(--gris)}
+.onglets{display:flex;overflow-x:auto;border-bottom:1px solid var(--trait)}
+.onglets button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0}
+.onglets button[aria-current]{border-color:var(--or);color:var(--or)}
+.rang{display:flex;gap:12px;align-items:center;width:100%;text-align:left}
+.rang small{display:block;color:var(--gris);font-weight:400}
+.plus{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;font-size:28px}
+main{padding-bottom:90px}
+textarea{width:100%;height:80px;background:var(--fond);color:#fff}
+
+[hidden]{display:none!important}
+.arbre{display:flex;gap:20px;overflow-x:auto}
+.tour{display:flex;flex-direction:column;justify-content:space-around;flex:0 0 150px;gap:8px}
+.duel{position:relative;background:var(--carte);border:1px solid var(--trait);border-radius:6px;padding:6px;font-size:14px}
+.duel div{display:flex;justify-content:space-between;gap:6px}
+.tour:not(:last-child) .duel::after{content:"";position:absolute;left:100%;top:50%;width:20px;border-top:2px solid var(--or)}
+table.st{background:var(--bg);border-radius:8px;overflow:hidden}
+.st th{background:var(--tete);color:#fff}
+.st td{border-color:#ffffff22}
+.st tr.q td:first-child{box-shadow:inset 4px 0 var(--acc);font-weight:600}
+.st tr.b td:first-child{box-shadow:inset 4px 0 #fff}
+.st img{width:22px;height:22px;vertical-align:middle;margin-right:6px}
+.st td>span{margin-right:4px}
+html,body{touch-action:pan-x pan-y}
+.arbre{touch-action:pan-x pan-y}
+.apercu{position:fixed;inset:0;background:#000e;z-index:20;overflow:auto;padding:16px;display:grid;gap:10px;align-content:start}
+.apercu img{width:100%;height:auto}
+</style>
+</head>
+<body>
+<header><div class="titre"><button id="retour" aria-label="Retour">←</button><img id="logo" alt="Logo officiel" hidden><span id="tete">King 👑 League</span></div></header>
+<main id="c"></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyC3WFaWY3mmBh4lpo95ptpNOhnqXoAEVVw",authDomain:"king-league-709b9.firebaseapp.com",projectId:"king-league-709b9",storageBucket:"king-league-709b9.firebasestorage.app",messagingSenderId:"585637035917",appId:"1:585637035917:web:7f58ef01aca71a5b1447c4"});
+const auth=getAuth(app),base=getFirestore(app),UID="rqwG1Zg9zFWRQpmHDr4Gu455Oyl2";let admin=false;
+const $=id=>document.getElementById(id);
+const d={joueurs:[],clubs:[],matchs:[],tournois:[],ballons:[]},charge=new Set();
+let nv=null,page=["accueil"],onglet="",info="",logoOff="";
+const L=k=>d[k]||[],J=id=>L("joueurs").find(j=>j.id===id),nomJ=id=>J(id)?.nom||"Joueur supprimé",auj=()=>new Date().toLocaleDateString("fr-FR");
+function el(t,x,parent,classe){const e=document.createElement(t);if(x!=="")e.textContent=x;if(classe)e.className=classe;if(parent)parent.append(e);return e}
+const enDocs=(k,l)=>{const m=new Map();if(k==="matchs")l.forEach(x=>{const c=String(x.t||0);if(!m.has(c))m.set(c,[]);m.get(c).push(x)});else l.forEach(x=>m.set(String(x.id),x));return new Map([...m].map(([c,x])=>[c,JSON.stringify(x)]))};
+const echec=()=>dire("Enregistrement en ligne refusé. Vérifie ta connexion et les règles.");
+function sauver(k,v){if(!admin){if(k!=="tournois")return false;d[k]=v;voir();return true}
+const avant=enDocs(k,d[k]||[]),apres=enDocs(k,v);d[k]=v;info="";
+apres.forEach((txt,c)=>{if(avant.get(c)!==txt)setDoc(doc(base,k,c),{j:txt}).catch(echec)});
+avant.forEach((txt,c)=>{if(!apres.has(c))deleteDoc(doc(base,k,c)).catch(echec)});voir();return true}
+function partager(t){const url=location.href.split("#")[0]+"#c="+t.id;if(location.protocol==="file:")return dire("Héberge d’abord l’application pour obtenir un lien.");if(navigator.share)navigator.share({title:t.nom,url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>dire("Lien copié : "+url),()=>dire(url))}
+function majLogo(src){if(!admin)return;setDoc(doc(base,"reglages","logo"),{src}).then(()=>dire(src?"Logo enregistré.":"Logo retiré.")).catch(echec)}
+const histo=[];function aller(...x){histo.push(page);page=x;onglet="";info="";voir();scrollTo(0,0)}
+function dire(x){info=x;voir();scrollTo(0,0)}
+function lien(parent,id){const b=el("span",nomJ(id),parent);b.style.cursor="pointer";b.tabIndex=0;b.onclick=b.onkeydown=e=>{if((!e.key||e.key==="Enter")&&J(id))aller("joueur",id)};return b}
+function image(parent,id){const j=J(id),src=j?.photo||L("clubs").find(k=>k.id===j?.club)?.logo;if(src){const i=el("img","",parent);i.src=src;i.alt=""}else el("span","👤",parent).style.flex="none"}
+function rang(parent,titre,sous,action,id,img){const b=el("button","",parent,"rang");if(id!==undefined)image(b,id);else if(img){const i=el("img","",b);i.src=img;i.alt=""}else el("span","🏆",b);const t=el("span",titre,b);el("small",sous,t);b.onclick=action;return b}
+function onglets(c,noms){if(!noms.includes(onglet))onglet=noms[0];const n=el("div","",c,"onglets");noms.forEach(x=>{const b=el("button",x,n);if(x===onglet)b.setAttribute("aria-current","page");b.onclick=()=>{onglet=x;info="";voir()}})}
+function sur(parent,texte,action){const b=el("button",texte,parent);b.type="button";let ok=false;b.onclick=()=>{if(ok)action();else{ok=true;b.textContent="Confirmer : "+texte.toLowerCase()}}}
+function champ(f,x){const i=el("input","",f);i.placeholder=x;i.required=true;return i}
+function choisir(f,x,ids){const q=el("select","",f);q.required=true;el("option",x,q).value="";ids.forEach(i=>el("option",nomJ(i),q).value=i);return q}
+function reduire(f){return new Promise((ok,non)=>{const i=new Image();i.onload=()=>{const r=Math.min(1,160/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.max(1,i.width*r);c.height=Math.max(1,i.height*r);c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL())};i.onerror=non;i.src=URL.createObjectURL(f)})}
+const joues=id=>L("matchs").filter(m=>m.valide&&(m.a===id||m.b===id));
+function bilan(id,liste){const s={id,j:0,v:0,n:0,d:0,bp:0,bc:0};liste.filter(m=>m.valide&&(m.a===id||m.b===id)).forEach(m=>{const p=m.a===id?m.sa:m.sb,q=m.a===id?m.sb:m.sa;s.j++;s.bp+=p;s.bc+=q;s[p>q?"v":p<q?"d":"n"]++});s.diff=s.bp-s.bc;s.pts=s.v*3+s.n;return s}
+const classement=(t,M)=>t.part.map(id=>bilan(id,M)).sort((x,y)=>y.pts-x.pts||y.diff-x.diff||y.bp-x.bp);
+function table(c,entetes,lignes){const t=el("table","",c);[entetes,...lignes].forEach((l,i)=>{const r=el("tr","",t);l.forEach(x=>{const z=el(i?"td":"th","",r);if(typeof x==="function")x(z);else z.textContent=x})})}
+const gagne=m=>(m.sa-m.sb||m.pa-m.pb)>0?m.a:m.b,decide=m=>m.valide&&!!(m.sa-m.sb||m.pa-m.pb),ordreTab=n=>{let a=[0];while(a.length<n)a=a.flatMap(x=>[x,2*a.length-1-x]);return a};
+const hasard=()=>[0,0,1,1,1,2,2,3,3,4,5][Math.floor(Math.random()*11)];
+function simule(m,ko){const x={...m,sa:hasard(),sb:hasard(),pa:undefined,pb:undefined,valide:true,sim:true,date:auj(),joue:Date.now()};if(ko&&x.sa===x.sb){const g=Math.random()<.5;x.pa=g?5:4;x.pb=g?4:5}return x}
+function avancer(t){const M=L("matchs").filter(m=>m.t===t.id),KO=M.filter(m=>m.f||t.elim);if(!KO.length)return;const der=Math.max(...KO.map(m=>m.tour)),D=duels(KO.filter(m=>m.tour===der));if(D.every(decide)&&(D.length>1||(t.elim&&der===1&&t.tableau?.length>2)))generer(t)}
+function carte(c,m,edit){edit=edit&&admin;const f=el("form","",c),t=L("tournois").find(x=>x.id===m.t),ko=!!(m.f||t?.elim);el("p",(t?t.nom+", ":"")+(m.info||"")+(m.l?(m.l===1?", aller":", retour"):"")+(m.sim?" (simulé)":""),f);
+const ligne=(id,sc)=>{const r=el("div","",f,"ligne");image(r,id);lien(r,id);if(!edit){el("b",sc,r);return}const i=el("input","",r);i.type="number";i.min=0;i.required=true;i.value=sc??"";i.setAttribute("aria-label","Score de "+nomJ(id));return i};
+const ch=[ligne(m.a,m.sa),ligne(m.b,m.sb)];let tab=[];
+if(ko&&m.l!==1&&edit){el("p","Tirs au but (si égalité)",f);const r=el("div","",f,"ligne");tab=[m.pa,m.pb].map((v,i)=>{const x=el("input","",r);x.type="number";x.min=0;x.value=v??"";x.setAttribute("aria-label","Tirs au but de "+nomJ(i?m.b:m.a));return x})}
+else if(m.pa!==undefined)el("p","Tirs au but : "+m.pa+" à "+m.pb,f);
+if(!edit)return;el("button",m.valide?"Corriger le score":"Enregistrer le score",f);
+if(!m.valide){const b=el("button","Simuler ce match",f);b.type="button";b.onclick=()=>{if(m.l===2&&!aller1(m,L("matchs"))?.valide)return dire("Joue d’abord le match aller.");if(sauver("matchs",penaltis(L("matchs").map(x=>x.id===m.id?simule(x,ko):x))))avancer(t)}}
+f.onsubmit=e=>{e.preventDefault();const sa=Number(ch[0].value),sb=Number(ch[1].value);let pa,pb;const al=m.l===2&&aller1(m,L("matchs"));if(m.l===2&&!al?.valide)return dire("Saisis d’abord le match aller.");
+if(ko&&m.l!==1&&(al?sa+al.sb===sb+al.sa:sa===sb)){pa=Number(tab[0].value);pb=Number(tab[1].value);if(!tab[0].value||!tab[1].value||pa===pb)return dire("Match nul : saisis les tirs au but des deux joueurs.")}
+if(sauver("matchs",L("matchs").map(x=>x.id===m.id?{...x,sa,sb,pa,pb,sim:false,valide:true,date:auj(),joue:x.joue||Date.now()}:x)))avancer(t)}}
+function arbre(c,t,M){const KO=M.filter(m=>m.f||t.elim);if(!KO.length){el("p","Le tableau s’affichera au début de la phase finale.",c);return}
+const bt=el("button","Enregistrer l’image du tableau",c,"or");const a=el("div","",c,"arbre");bt.onclick=()=>imageTableau(a,t);const tours=[...new Set(KO.map(m=>m.tour))].sort((x,y)=>x-y);let n=0;
+const duel=(col,x,y,m)=>{const d2=el("div","",col,"duel");[[x,m?.sa,m?.pa],[y,m?.sb,m?.pb]].forEach(([id,sc,tb])=>{const r=el("div","",d2);if(id)lien(r,id);else el("span",id===0?"Exempt":"?",r);el("b",m?.valide?sc+(m.sa===m.sb&&tb!==undefined?" ("+tb+")":""):"",r)})};
+tours.forEach((tr,i)=>{const col=el("div","",a,"tour"),D=duels(KO.filter(m=>m.tour===tr));el("b",D[0].info,col);if(!i&&t.elim&&t.tableau){for(let k=0;k<t.tableau.length;k+=2){const x=t.tableau[k],y=t.tableau[k+1];duel(col,x,y,y?D.find(m=>m.a===x):null)}n=t.tableau.length/2}else{D.forEach(m=>duel(col,m.a,m.b,m));n=D.length}
+if(i===tours.length-1){let reste=D[0].info==="Barrage"?n*2:n;while(reste>1){reste/=2;const c2=el("div","",a,"tour");el("b",reste===1?"Finale":"À venir",c2);for(let k=0;k<reste;k++)duel(c2)}}})}
+const STYLES={"King (noir et or)":["#1C1C1F","#5C4712","#D4A32A"],"Style Liga":["#22090C","#C8102E","#FF8A00"],"Style LDC":["#050B33","#13237A","#3FD0FF"],"Style Premier League":["#24002B","#4B0857","#00FF87"],"Style Serie A":["#031A2E","#005A8C","#00D1B2"],"Style Ligue 1":["#0B1526","#173A5E","#DAFF3D"],"Style Bundesliga":["#1A0505","#A50008","#FFFFFF"]};
+function habiller(c,t){const [bg,tete,acc]=STYLES[t.style]||STYLES["King (noir et or)"];const n=t.part.length,q=t.groupes?2:t.ldc?(n>=24?8:n>=12?4:0):1,barr=t.ldc&&n>=12?q*3:0;
+c.querySelectorAll("table").forEach(x=>{x.className="st";x.style.setProperty("--bg",bg);x.style.setProperty("--tete",tete);x.style.setProperty("--acc",acc);[...x.querySelectorAll("tr")].forEach((r,i)=>{if(i&&i<=q)r.className="q";else if(i&&i<=barr)r.className="b"})});
+if(t.zones?.length){let haut=0;const places=[];t.zones.forEach(z=>{if(z.nom==="Relégation")for(let i=Math.max(haut,n-z.n)+1;i<=n;i++)places[i]=z;else{for(let i=haut+1;i<=Math.min(n,haut+z.n);i++)places[i]=z;haut+=z.n}});
+c.querySelectorAll("table").forEach(x=>[...x.rows].forEach((r,i)=>{if(!i)return;r.className="";const z=places[i];if(z){r.dataset.zone=z.couleur;r.cells[0].style.boxShadow="inset 5px 0 "+z.couleur}}));
+const leg=el("div","",null);t.zones.forEach(z=>el("div","■ "+z.nom,leg).style.color=z.couleur);c.querySelector("table")?.after(leg)}
+const z=el("div","",null,"ligne"),s=el("select","",z),l=el("select","",z);s.setAttribute("aria-label","Style du tableau");l.setAttribute("aria-label","Logos");Object.keys(STYLES).forEach(k=>el("option",k,s));["Avec logos","Sans logos"].forEach(k=>el("option",k,l));s.value=STYLES[t.style]?t.style:"King (noir et or)";l.selectedIndex=t.sansLogo?1:0;
+s.onchange=l.onchange=()=>sauver("tournois",L("tournois").map(x=>x.id===t.id?{...x,style:s.value,sansLogo:l.selectedIndex===1}:x));
+const p=el("button","⋮",z);p.setAttribute("aria-label","Options du classement");const save=el("button","Enregistrer l’image du classement",null,"or");p.remove();save.onclick=()=>imageClassement(c,t);c.prepend(save);
+c.insertBefore(z,c.querySelector("table")?.previousElementSibling?.tagName==="H2"&&t.groupes?c.querySelector("table").previousElementSibling:c.querySelector("table"))}
+const nomT=(t,id)=>z=>{z.parentNode.dataset.id=id;if(!t.sansLogo)image(z,id);lien(z,id)};
+const dl={async save({filename,data}){const url=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(data)});
+const v=el("div","",document.body,"apercu");el("button","Fermer",v).onclick=()=>v.remove();
+const f=new File([data],filename,{type:"image/png"});if(navigator.canShare?.({files:[f]}))el("button","Partager (WhatsApp)",v,"or").onclick=()=>navigator.share({files:[f]}).catch(()=>{});
+const a=el("a","Télécharger l’image",v);a.href=url;a.download=filename;a.style.color="#D4A32A";
+el("p","Si rien ne se passe, fais une capture d’écran de l’image.",v);el("img","",v).src=url}};
+function imageTableau(a,t){const cols=[...a.children],L2=300,max=Math.max(...cols.map(x=>x.children.length-1));const k=document.createElement("canvas");k.width=cols.length*L2+20;k.height=180+max*130;const g=k.getContext("2d");
+g.fillStyle="#0F0F0F";g.fillRect(0,0,k.width,k.height);g.textBaseline="middle";g.textAlign="center";g.fillStyle="#D4A32A";g.font="bold 34px sans-serif";g.fillText(t.nom,k.width/2,45,k.width-20);
+cols.forEach((col,i)=>{const [titre,...duels]=col.children,x=20+i*L2,pas=(max*130)/duels.length;g.textAlign="center";g.fillStyle="#D4A32A";g.font="bold 24px sans-serif";g.fillText(titre.textContent,x+130,110,260);
+duels.forEach((d2,n)=>{const y=150+n*pas+pas/2-50;g.fillStyle="#1C1C1F";g.fillRect(x,y,260,100);if(i<cols.length-1){g.fillStyle="#D4A32A";g.fillRect(x+260,y+49,40,3)}
+[...d2.children].forEach((r,j)=>{g.fillStyle="#fff";g.font="24px sans-serif";g.textAlign="left";g.fillText(r.children[0].textContent,x+10,y+28+j*45,180);g.textAlign="right";g.fillText(r.children[1].textContent,x+250,y+28+j*45,60)})})});
+k.toBlob(blob=>dl.save({filename:"tableau.png",data:blob}))}
+function journees(c,t,M,ouvert){const [bg,tete,acc]=STYLES[t.style]||STYLES["King (noir et or)"];
+const s=el("select","",c);s.setAttribute("aria-label","Style du calendrier et du classement");Object.keys(STYLES).forEach(k=>el("option",k,s));s.value=STYLES[t.style]?t.style:"King (noir et or)";s.onchange=()=>sauver("tournois",L("tournois").map(x=>x.id===t.id?{...x,style:s.value}:x));
+[...new Set(M.map(m=>m.tour))].sort((x,y)=>x-y).forEach(tour=>{const D=M.filter(m=>m.tour===tour).sort((x,y)=>(x.info||"").localeCompare(y.info||"")||x.id-y.id);
+const titre=tour===99||!tour?"Matchs ajoutés":D[0].f||t.elim?D[0].info:"Journée "+tour;
+const h=el("div","",c,"ligne");el("h2",titre,h).style.flex="1";const p=el("button","⋮",h);p.setAttribute("aria-label","Options : "+titre);h.style.cssText="background:"+tete+";border-left:6px solid "+acc+";border-radius:6px;padding:8px 10px";
+const b=el("button","Enregistrer l’image",c,"or");p.remove();b.onclick=()=>imageJournee(t,titre,D);
+D.forEach(m=>{carte(c,m,ouvert(m));c.lastChild.style.background=bg;c.lastChild.style.borderColor=tete})})}
+async function imageClassement(c,t){const [bg,tete,acc]=STYLES[t.style]||STYLES["King (noir et or)"];
+const tables=[...c.querySelectorAll("table")],k=document.createElement("canvas");k.width=1080;k.height=150+tables.reduce((n,x)=>n+x.rows.length*70+(t.groupes?80:0),0)+(t.zones?.length||0)*50;const g=k.getContext("2d");
+g.fillStyle=bg;g.fillRect(0,0,1080,k.height);g.textBaseline="middle";g.textAlign="center";g.fillStyle=acc;g.font="bold 52px sans-serif";g.fillText(t.nom,540,70,1000);await dessinImage(g,t);let y=140;
+for(let n=0;n<tables.length;n++){if(t.groupes){g.fillStyle=acc;g.font="bold 40px sans-serif";g.textAlign="center";g.fillText("Groupe "+"ABCDEFGH"[n],540,y+35);y+=80}
+for(const r of tables[n].rows){const v=[...r.cells].map(x=>x.textContent.replace("👤","")),nb=v.length-2,tete_=!r.dataset.id;
+g.fillStyle=tete_?tete:"#ffffff0d";g.fillRect(20,y,1040,66);if(r.className){g.fillStyle=r.className==="q"?acc:"#fff";g.fillRect(20,y,8,66)}
+if(r.dataset.zone){g.fillStyle=r.dataset.zone;g.fillRect(20,y,10,66)}
+g.fillStyle="#fff";g.font="30px sans-serif";g.textAlign="center";g.fillText(v[0],60,y+33);g.textAlign="left";let x=100;
+const j=J(Number(r.dataset.id)),src=!t.sansLogo&&(j?.photo||L("clubs").find(q=>q.id===j?.club)?.logo);
+if(src){const i=new Image();await new Promise(ok=>{i.onload=i.onerror=ok;i.src=src});if(i.width){const e=50/Math.max(i.width,i.height);g.drawImage(i,x,y+8,i.width*e,i.height*e)}x+=62}
+const large=nb>4?64:110,debut=1060-nb*large;g.fillText(v[1],x,y+33,debut-x-10);g.textAlign="center";for(let m=0;m<nb;m++)g.fillText(v[m+2],debut+m*large+large/2,y+33,large-6);y+=70}}
+(t.zones||[]).forEach(z=>{g.fillStyle=z.couleur;g.textAlign="left";g.font="30px sans-serif";g.fillText("■ "+z.nom,30,y+28);y+=50});
+k.toBlob(async blob=>{if(!dl)return dire("Enregistrement indisponible ici. Fais une capture d’écran.");try{await dl.save({filename:"classement-"+t.nom.replace(/[^\p{L}\p{N}]+/gu,"-")+".png",data:blob})}catch{dire("Image non enregistrée.")}})}
+async function imageJournee(t,titre,D){const [bg,tete,acc]=STYLES[t.style]||STYLES["King (noir et or)"];const k=document.createElement("canvas");k.width=1080;k.height=260+D.length*110;const g=k.getContext("2d");
+g.fillStyle=bg;g.fillRect(0,0,k.width,k.height);g.textAlign="center";g.textBaseline="middle";g.fillStyle=tete;g.fillRect(0,120,1080,90);g.fillStyle=acc;g.font="bold 58px sans-serif";g.fillText(t.nom,540,80,1000);g.fillStyle="#fff";g.font="42px sans-serif";g.fillText(titre,540,165,1000);await dessinImage(g,t);
+const charger=id=>new Promise(ok=>{const j=J(id),src=j?.photo||L("clubs").find(x=>x.id===j?.club)?.logo;if(!src)return ok(null);const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
+for(let n=0;n<D.length;n++){const m=D[n],y=230+n*110;g.fillStyle="#ffffff0d";g.fillRect(30,y,1020,94);g.fillStyle=acc;g.fillRect(30,y,8,94);
+const [a,b]=await Promise.all([charger(m.a),charger(m.b)]);[[a,50],[b,958]].forEach(([i,x])=>{if(!i)return;const r=72/Math.max(i.width,i.height);g.drawImage(i,x+(72-i.width*r)/2,y+11+(72-i.height*r)/2,i.width*r,i.height*r)});
+g.fillStyle="#fff";g.font="bold 34px sans-serif";g.textAlign="right";g.fillText(nomJ(m.a),450,y+47,310);g.textAlign="left";g.fillText(nomJ(m.b),630,y+47,310);g.textAlign="center";g.fillStyle=acc;g.fillText(m.valide?m.sa+" - "+m.sb:"VS",540,y+47,160)}
+k.toBlob(async blob=>{if(!dl)return dire("Enregistrement indisponible ici. Fais une capture d’écran.");try{await dl.save({filename:(t.nom+" "+titre).replace(/[^\p{L}\p{N}]+/gu,"-")+".png",data:blob})}catch{dire("Image non enregistrée.")}})}
+const titresBO=id=>L("ballons").filter(b=>b.gagnant===id),points=b=>b.cand.map(i=>[i,b.votes.reduce((t,o)=>t+o.choix.reduce((u,q,k)=>u+(q===i?b.pts[k]||0:0),0),0)]).sort((x,y)=>y[1]-x[1]);
+function imageBallon(b){const S=points(b).slice(0,10),k=document.createElement("canvas");k.width=1080;k.height=330+S.length*80;const g=k.getContext("2d");g.fillStyle="#0F0F0F";g.fillRect(0,0,1080,k.height);g.textAlign="center";g.textBaseline="middle";g.fillStyle="#D4A32A";g.font="bold 60px sans-serif";g.fillText("Ballon d’Or "+b.nom,540,90,1000);g.font="bold 72px sans-serif";g.fillText("🥇 "+nomJ(b.gagnant),540,210,1000);g.fillStyle="#fff";g.font="36px sans-serif";S.forEach(([i,p],n)=>g.fillText((n+1)+". "+nomJ(i)+" : "+p+" pts",540,320+n*80,1000));
+k.toBlob(async blob=>{if(!dl)return dire("Enregistrement indisponible ici. Fais une capture d’écran.");try{await dl.save({filename:"ballon-d-or.png",data:blob})}catch{dire("Image non enregistrée.")}})}
+const dessin=(forme,coul)=>"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 100 100" fill="'+coul+'">'+forme+'</svg>');
+const COUPE='<path d="M28 10h44v20c0 18-12 28-22 28S28 48 28 30zM45 56h10v18H45zM30 74h40v14H30z"/><path d="M28 16H14c0 18 8 26 18 26v-7c-7 0-10-6-11-12h7zM72 16h14c0 18-8 26-18 26v-7c7 0 10-6 11-12h-7z"/>';
+const TROPHEES=[["Coupe or",dessin(COUPE,"#D4A32A")],["Coupe argent",dessin(COUPE,"#C9CDD6")],["Couronne",dessin('<path d="M10 75L6 25l24 22 20-35 20 35 24-22-4 50zM10 80h80v10H10z"/>',"#D4A32A")],["Étoile",dessin('<path d="M50 5l12 30 33 2-26 21 9 32-28-18-28 18 9-32L5 37l33-2z"/>',"#3FD0FF")],["Bouclier",dessin('<path d="M14 10h72v38c0 24-18 38-36 46-18-8-36-22-36-46z"/><path fill="#fff" d="M44 24h12v48H44z"/>',"#C8102E")],["Médaille",dessin('<path d="M24 5h18l12 34H38zM76 5H58L46 39h16z"/><circle cx="50" cy="65" r="28"/>',"#00A86B")]];
+function choixImage(f,actuel){let val=actuel||TROPHEES[0][1];el("p","Trophée de la compétition",f);const z=el("div","",f,"ligne");z.style.flexWrap="wrap";const vue=el("img","",f);vue.alt="Image choisie";vue.style.cssText="width:96px;height:96px";const montrer=v=>{val=v;vue.src=v};montrer(val);
+TROPHEES.forEach(([nom,src])=>{const b=el("button","",z);b.type="button";b.setAttribute("aria-label",nom);el("img","",b).src=src;b.onclick=()=>montrer(src)});
+el("span","Ou ta propre photo",f);const l=el("input","",f);l.type="file";l.accept="image/*";l.onchange=async e=>{e.stopPropagation();try{montrer(await reduire(l.files[0]))}catch{dire("Image illisible.")}};return()=>val}
+async function dessinImage(g,t){if(!t.image)return;const i=new Image();await new Promise(ok=>{i.onload=i.onerror=ok;i.src=t.image});if(i.width){const e=90/Math.max(i.width,i.height);g.drawImage(i,20,20,i.width*e,i.height*e)}}
+const CATS=["King League","LDC","Mini King League","King Coupe","Super Coupe","Carabao","Ballon d’Or","Soulier d’Or"];
+const cat=t=>t.cat||(t.ldc||t.groupes?"LDC":t.elim?"King Coupe":"King League");
+const titres=id=>[...L("tournois").filter(t=>t.champion===id).map(t=>({c:cat(t),s:t.saison||t.date||""})),...titresBO(id).map(b=>({c:"Ballon d’Or",s:b.nom}))];
+const aller1=(m,l)=>l.find(x=>x.t===m.t&&x.tour===m.tour&&x.l===1&&x.a===m.b);
+function duels(D){return D.filter(m=>m.l!==2).map(m=>{if(!m.l)return m;const r=D.find(x=>x.l===2&&x.a===m.b&&x.b===m.a);return{...m,valide:m.valide&&!!r?.valide,sa:m.sa+(r?.sb||0),sb:m.sb+(r?.sa||0),pa:r?.pb,pb:r?.pa}})}
+function penaltis(l){return l.map(m=>{const x=m.l===2&&m.sim&&aller1(m,l);if(!x?.valide)return m;const eg=m.sa+x.sb===m.sb+x.sa,g=Math.random()<.5;return{...m,pa:eg?(g?5:4):undefined,pb:eg?(g?4:5):undefined}})}
+const lirePts=x=>{const l=x.split(/[,; ]+/).filter(v=>v!=="").map(Number).filter(Number.isFinite);return l.length?l:[5,3,1]};
+function melange(a){const q=[...a];for(let i=q.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[q[i],q[k]]=[q[k],q[i]]}return q}
+function generer(t){const M=L("matchs").filter(m=>m.t===t.id),nvx=[];const neuf=(a,b,tour,titre,f)=>{const un=(x,y,l)=>nvx.push({id:Date.now()+nvx.length,t:t.id,tour,a:x,b:y,l,sa:null,sb:null,info:titre,f,valide:false});if(t.ar&&(f||t.elim)&&titre!=="Finale"){un(a,b,1);un(b,a,2)}else un(a,b)};
+let exempts=t.exempts||[];const KO=M.filter(m=>m.f||t.elim);
+if(!M.length&&t.groupes){t.groupes.forEach((G,g)=>{const q=[...G];if(q.length%2)q.push(0);const n=q.length-1;for(let r=0;r<n;r++){for(let i=0;i<q.length/2;i++){const a=q[i],b=q[q.length-1-i];if(!a||!b)continue;const titre="Groupe "+"ABCDEFGH"[g]+", journée ";neuf(a,b,r+1,titre+(r+1));if(!t.qual)neuf(b,a,n+r+1,titre+(n+r+1))}q.splice(1,0,q.pop())}})}
+else if(!M.length&&t.ldc){const P=t.pots.map(melange),paires=[];P.forEach((A,x)=>P.forEach((B,y)=>{if(y<x)return;const C=x===y?A:melange(B);A.forEach((a,i)=>{if(x===y)paires.push([a,A[(i+1)%A.length]]);else paires.push([a,C[i]],[C[(i+1)%C.length],a])})}));
+const jours=[];paires.forEach(([a,b])=>{let r=0;while(jours[r]?.has(a)||jours[r]?.has(b))r++;(jours[r]??=new Set()).add(a).add(b);neuf(a,b,r+1,"Journée "+(r+1))})}
+else if(!M.length&&!t.elim){const q=melange(t.part);if(q.length%2)q.push(0);const n=q.length-1;for(let r=0;r<n;r++){for(let i=0;i<q.length/2;i++){let a=q[i],b=q[q.length-1-i];if(!a||!b)continue;if(r%2)[a,b]=[b,a];neuf(a,b,r+1,"Journée "+(r+1));if(t.retour)neuf(b,a,n+r+1,"Journée "+(n+r+1))}q.splice(1,0,q.pop())}}
+else if(!M.length&&t.tableau){for(let i=0;i<t.tableau.length;i+=2){const a=t.tableau[i],b=t.tableau[i+1];if(b)neuf(a,b,1,"Tour 1")}}
+else if(!M.length){const q=melange(t.part);let n=1;while(n<q.length)n*=2;exempts=q.splice(0,n-q.length);for(let i=0;i<q.length;i+=2)neuf(q[i],q[i+1],1,"Tour 1")}
+else if((t.ldc||t.groupes)&&!KO.length){if(M.some(m=>!m.valide))return dire("Saisis d’abord tous les scores.");
+if(t.qual){const C=classement(t,M).map(x=>x.id),o=ordreTab(t.qual);for(let i=0;i<t.qual;i+=2)neuf(C[o[i]],C[o[i+1]],201,t.qual===8?"Quarts de finale":"Demi-finales",true)}
+else if(t.groupes){const G=t.groupes.map(g=>classement({part:g},M).map(x=>x.id)),paires=[];for(const dec of[0,1])for(let i=0;i<G.length;i+=2)paires.push([G[i+dec][0],G[i+1-dec][1]]);const titre={2:"Demi-finales",4:"Quarts de finale",8:"Huitièmes de finale"}[paires.length];paires.forEach(([x,y])=>neuf(x,y,201,titre,true))}
+else{const C=classement(t,M).map(x=>x.id);
+if(C.length>=12){const n=C.length>=24?8:4;ordreTab(n).forEach(s=>{const i=n-1-s;neuf(C[n+i],C[3*n-1-i],201,"Barrage",true)});if(!sauver("tournois",L("tournois").map(x=>x.id===t.id?{...x,directs:C.slice(0,n)}:x)))return}
+else{let n=2;while(n*2<=C.length)n*=2;const o=ordreTab(n);for(let i=0;i<n;i+=2)neuf(C[o[i]],C[o[i+1]],201,"Phase finale",true)}}}
+else{const der=Math.max(...KO.map(m=>m.tour)),D=duels(KO.filter(m=>m.tour===der));if(!D.every(decide))return dire("Saisis tous les scores du tour (tirs au but si égalité).");let paires=[];
+if(t.ldc&&D[0].info==="Barrage"){const dir=L("tournois").find(x=>x.id===t.id).directs,o=ordreTab(dir.length);paires=D.map((m,k)=>[dir[o[k]],gagne(m)])}
+else{let q=D.map(gagne);if(t.elim&&der===1){if(t.tableau){q=[];for(let i=0;i<t.tableau.length;i+=2){const x=t.tableau[i],y=t.tableau[i+1];q.push(y?gagne(D.find(m=>m.a===x)):x)}}else q.push(...exempts)}
+if(q.length<2)return dire("Finale jouée : clôture la compétition.");for(let i=0;i+1<q.length;i+=2)paires.push([q[i],q[i+1]])}
+const titre={1:"Finale",2:"Demi-finales",4:"Quarts de finale",8:"Huitièmes de finale"}[paires.length]||"Tour suivant";paires.forEach(([x,y])=>neuf(x,y,der+1,titre,!t.elim))}
+if(sauver("matchs",[...L("matchs"),...nvx])&&t.elim&&!M.length)sauver("tournois",L("tournois").map(x=>x.id===t.id?{...x,exempts}:x))}
+function terminer(t){const M=L("matchs").filter(m=>m.t===t.id);if(!M.length||M.some(m=>!m.valide))return dire("Joue d’abord tous les matchs.");
+let champion;if(t.elim||t.ldc||t.groupes){const KO=M.filter(m=>m.f||t.elim),der=Math.max(...KO.map(m=>m.tour)),D=duels(KO.filter(m=>m.tour===der));if(!KO.length||D.length!==1||!decide(D[0])||(t.elim&&der===1&&(t.exempts?.length||t.tableau?.length>2)))return dire("La finale n’est pas encore jouée.");champion=gagne(D[0])}
+else{const [x,y]=classement(t,M);if(y&&x.pts===y.pts&&x.diff===y.diff&&x.bp===y.bp)return dire("Égalité parfaite en tête.");champion=x.id}
+sauver("tournois",L("tournois").map(z=>z.id===t.id?{...z,fini:true,champion,date:auj()}:z))}
+const vues={
+accueil(c){const r=el("div","",c,"ligne");el("button","Joueurs",r).onclick=()=>aller("joueurs");el("button","Ancien titre",r).onclick=()=>aller("ancien");el("button","Palmarès",r).onclick=()=>aller("palmares");el("button","Soulier d’or",r).onclick=()=>aller("soulier");el("button","Réglages",r).onclick=()=>aller("reglages");r.style.flexWrap="wrap";el("button","Ballon d’Or",r,"or").onclick=()=>aller("ballon");
+onglets(c,["En cours","Terminées"]);const l=L("tournois").filter(t=>!!t.fini===(onglet==="Terminées")).reverse();
+l.forEach(t=>rang(c,t.nom,t.fini?"Champion : "+nomJ(t.champion)+", "+t.date:t.part.length+" participants",()=>aller("comp",t.id),undefined,t.image));
+if(!l.length)el("p","Aucune compétition ici. Le bouton + en crée une.",c);
+const p=el("button","+",c,"or plus");p.setAttribute("aria-label","Nouvelle compétition");p.onclick=()=>{nv=null;aller("nouveau")}},
+nouveau(c){if(!nv){el("h2","Type de compétition",c);[["champ","Championnat"],["elim","Élimination directe"],["ldc","Champions League (phase de ligue)"],["groupes","Champions League (groupes, ancien format)"],["mini","Mini King League"],["carabao","Carabao (top 8)"],["super","Super Coupe (4 joueurs)"]].forEach(([k,x])=>el("button",x,c,"rang").onclick=()=>{nv={type:k};voir()});return}
+const f=el("form","",c);
+if(!nv.nom){el("b","Nom de la compétition",f);const n=champ(f,"Nom");let o;
+if(nv.type==="champ"){o=el("select","",f);["Aller simple","Aller-retour"].forEach(x=>el("option",x,o))}
+let zi=[];if(nv.type==="champ"){el("p","Qualifications (facultatif) : nombre de places, dans l’ordre du classement. La relégation part du bas.",f);zi=[["LDC","#1E90FF"],["Barrage LDC","#00E5FF"],["Europa League","#FF8A00"],["Conference League","#00C853"],["Relégation","#FF1744"]].map(([nom,couleur])=>{const r=el("label","",f,"ligne");el("span",nom,r).style.color=couleur;const i=el("input","",r);i.type="number";i.min=0;i.placeholder="0";return{nom,couleur,i}})}
+if(nv.type==="ldc"){o=el("select","",f);[2,3,4,6].forEach(x=>el("option",x+" pots",o).value=x);o.value=4}
+if(nv.type==="groupes"){o=el("select","",f);[2,4,8].forEach(x=>el("option",x+" groupes",o).value=x);o.value=4}
+let tir;if(nv.type==="ldc"){tir=el("select","",f);["Tirage aléatoire","Pots manuels"].forEach(x=>el("option",x,tir))}
+if(nv.type==="elim"){tir=el("select","",f);["Tirage aléatoire","Tirage manuel (ordre des cases cochées)"].forEach(x=>el("option",x,tir))}
+const pick=choixImage(f,"");const sai=champ(f,"Saison");let qu,src,mode,cw;
+if(nv.type==="mini"){qu=el("select","",f);[4,8].forEach(x=>el("option",x+" qualifiés",qu).value=x)}
+if(nv.type==="carabao"||nv.type==="super"){src=el("select","",f);src.required=true;el("option","Championnat de référence",src).value="";L("tournois").filter(t=>!t.ancien&&!t.elim&&!t.ldc&&!t.groupes).forEach(t=>el("option",t.nom,src).value=t.id)}
+if(nv.type==="super"){mode=el("select","",f);["Les 4 premiers","Vainqueur de la coupe + top 3"].forEach(x=>el("option",x,mode));cw=el("select","",f);el("option","Vainqueur de coupe (si choisi)",cw).value="";L("tournois").filter(t=>t.champion&&cat(t)==="King Coupe").forEach(t=>el("option",nomJ(t.champion)+" ("+t.nom+")",cw).value=t.champion)}
+el("button","Suivant",f,"or");f.onsubmit=e=>{e.preventDefault();if(!n.value.trim())return;nv.image=pick();nv.saison=sai.value.trim();nv.qual=qu?Number(qu.value):0;
+if(src){const ref=L("tournois").find(x=>x.id===Number(src.value)),C=classement(ref,L("matchs").filter(m=>m.t===ref.id&&m.valide)).map(x=>x.id);let T;
+if(nv.type==="carabao"){if(C.length<8)return dire("Il faut au moins 8 joueurs dans ce championnat.");T=ordreTab(8).map(i=>C[i])}
+else{let q=C.slice(0,4);if(mode.selectedIndex===1){const w=Number(cw.value);if(!w)return dire("Choisis le vainqueur de la coupe.");q=[...C.filter(x=>x!==w).slice(0,3),w]}if(q.length<4)return dire("Il faut 4 joueurs.");T=[q[0],q[3],q[1],q[2]]}
+const t={id:Date.now(),nom:n.value.trim(),saison:nv.saison,image:nv.image,elim:true,ar:nv.type==="carabao",cat:nv.type==="carabao"?"Carabao":"Super Coupe",part:T,tableau:T,exempts:[]};
+if(sauver("tournois",[...L("tournois"),t])){nv=null;aller("comp",t.id);generer(t)}return}
+nv.nom=n.value.trim();nv.zones=zi.map(z=>({nom:z.nom,couleur:z.couleur,n:Number(z.i.value)||0})).filter(z=>z.n>0);nv.retour=nv.type==="champ"&&o.selectedIndex===1;nv.pots=nv.type==="ldc"?Number(o.value):0;nv.ng=nv.type==="groupes"?Number(o.value):0;nv.manuel=tir?.selectedIndex===1;voir()};return}
+el("b","Inscrire les participants",f);const q=el("input","",f);q.placeholder="Rechercher";const compte=el("p","0 participant",f);
+const lignes=L("joueurs").map(j=>{const l=el("label","",f,"ligne");image(l,j.id);el("span",j.nom,l);let pot;if(nv.manuel){pot=el("select","",l);pot.style.width="90px";for(let i=1;i<=nv.pots;i++)el("option","Pot "+i,pot)}const i=el("input","",l);i.type="checkbox";i.style.width="24px";return{l,i,pot,j}});
+const ordre=[];f.onchange=e=>{const x=lignes.find(z=>z.i===e.target);if(x){const k=ordre.indexOf(x.j.id);if(k>=0)ordre.splice(k,1);if(x.i.checked)ordre.push(x.j.id)}compte.textContent=lignes.filter(x=>x.i.checked).length+" participant(s)"};
+q.oninput=()=>lignes.forEach(x=>x.l.hidden=!x.j.nom.toLowerCase().includes(q.value.toLowerCase()));
+el("button","Créer",f,"or");
+f.onsubmit=e=>{e.preventDefault();const choix=lignes.filter(x=>x.i.checked),part=choix.map(x=>x.j.id);if(part.length<2)return dire("Choisis au moins deux joueurs.");
+let pots=[];if(nv.type==="ldc"){const n=nv.pots,taille=part.length/n;
+if(!Number.isInteger(taille)||taille<3)return dire("Il faut un multiple de "+n+" joueurs, au moins "+3*n+".");
+if(nv.manuel){pots=Array.from({length:n},(_,i)=>choix.filter(x=>x.pot.selectedIndex===i).map(x=>x.j.id));if(pots.some(x=>x.length!==taille))return dire("Chaque pot doit avoir "+taille+" joueurs.")}
+else{const m=melange(part);pots=Array.from({length:n},(_,i)=>m.slice(i*taille,(i+1)*taille))}}
+let groupes;if(nv.type==="mini"){if(part.length<nv.qual)return dire("Il faut au moins "+nv.qual+" joueurs.");groupes=[part]}
+if(nv.type==="groupes"){if(part.length<3*nv.ng)return dire("Il faut au moins "+3*nv.ng+" joueurs.");const m=melange(part);groupes=Array.from({length:nv.ng},(_,g)=>m.filter((_,i)=>i%nv.ng===g))}
+const t={saison:nv.saison,qual:nv.qual,ar:nv.type==="mini",cat:nv.type==="mini"?"Mini King League":undefined,image:nv.image,zones:nv.zones,groupes,id:Date.now(),nom:nv.nom,elim:nv.type==="elim",ldc:nv.type==="ldc",retour:nv.retour,pots,part,exempts:[]};
+if(t.elim){const q=nv.manuel?ordre:melange(part);let n=1;while(n<q.length)n*=2;const b=n-q.length,h=n/2;const paires=Array(n/2);const rang=[...paires.keys()].sort((x,y)=>(x%(h/2||1))-(y%(h/2||1))||x-y);const libres=new Set(rang.slice(0,b));let k=0;t.tableau=[];for(let i=0;i<n/2;i++)t.tableau.push(q[k++],libres.has(i)?0:q[k++])}
+if(sauver("tournois",[...L("tournois"),t])){nv=null;aller("comp",t.id);generer(t)}}},
+comp(c,id){const t=L("tournois").find(x=>x.id===id);if(!t){if(!charge.has("tournois")){el("p","Chargement…",c);return}return aller("accueil")}el("button","Partager le lien",c,"or").onclick=()=>partager(t);const M=L("matchs").filter(m=>m.t===id);if(t.image){const i=el("img","",c);i.src=t.image;i.alt="";i.style.cssText="width:96px;height:96px;display:block;margin:0 auto"}el("h2",t.nom,c);const sz=el("form","",c),si=champ(sz,"Saison (pour le Soulier d’or)");si.value=t.saison||"";el("button","Enregistrer la saison",sz);sz.onsubmit=e=>{e.preventDefault();sauver("tournois",L("tournois").map(x=>x.id===id?{...x,saison:si.value.trim()}:x))};
+const chg=el("button","Changer l’image",c);chg.onclick=()=>{chg.hidden=true;const f=el("form","",null),pick=choixImage(f,t.image);el("button","Enregistrer",f,"or");f.onsubmit=e=>{e.preventDefault();sauver("tournois",L("tournois").map(x=>x.id===id?{...x,image:pick()}:x))};chg.after(f)};
+if(t.fini)el("p","🏆 Champion : "+nomJ(t.champion),c);
+onglets(c,t.ancien?["Calendrier"]:t.elim?["Calendrier","Tableau"]:t.ldc?["Classement","Calendrier","Tableau","Pots"]:t.groupes?["Classement","Calendrier","Tableau"]:["Classement","Calendrier"]);
+const ligue=M.filter(m=>!m.f);
+if(M.length&&M.length<=80)el("button","Image de tous les matchs",c,"or").onclick=()=>imageJournee(t,"Tous les matchs",M);
+if(onglet==="Tableau")arbre(c,t,M);
+if(onglet==="Classement"&&t.groupes){t.groupes.forEach((g,i)=>{el("h2","Groupe "+"ABCDEFGH"[i],c);table(c,["#","Nom","Pts","J","Diff"],classement({part:g},ligue).map((x,k)=>[k+1,nomT(t,x.id),x.pts,x.j,x.diff]))});el("p",t.qual?"Les "+t.qual+" premiers sont qualifiés.":"Les 2 premiers de chaque groupe sont qualifiés.",c)}
+if(onglet==="Classement"&&!t.groupes){table(c,["#","Nom","Pts","J","V","N","D","Bp","Bc","Diff"],classement(t,ligue).map((x,i)=>[i+1,nomT(t,x.id),x.pts,x.j,x.v,x.n,x.d,x.bp,x.bc,x.diff]));c.lastChild.style.fontSize="12px";
+if(t.ldc&&t.part.length>=12){const n=t.part.length>=24?8:4;el("p","1 à "+n+" : qualifiés. "+(n+1)+" à "+n*3+" : barrage.",c)}const pro=ligue.find(m=>!m.valide);if(pro&&!t.fini){el("b","Prochain match",c);carte(c,pro,true)}}
+if(onglet==="Classement")habiller(c,t);
+if(onglet==="Pots")t.pots.forEach((p,i)=>el("p","Pot "+(i+1)+" : "+p.map(nomJ).join(", "),c));
+if(onglet==="Calendrier"){if(!t.fini){if(!M.length)el("button","Générer le calendrier",c,"or").onclick=()=>generer(t);
+else if(t.elim||M.some(m=>m.f))el("button","Tour suivant",c,"or").onclick=()=>generer(t);
+else if(t.ldc||t.groupes)el("button","Lancer la phase finale",c,"or").onclick=()=>generer(t)}
+const der=Math.max(0,...M.filter(m=>m.f||t.elim).map(m=>m.tour)),ouvert=m=>!t.fini&&(!der||((m.f||t.elim)&&m.tour===der));
+if(M.some(m=>!m.valide)&&!t.fini)sur(c,"Simuler les matchs restants",()=>{if(sauver("matchs",penaltis(L("matchs").map(m=>m.t===id&&!m.valide?simule(m,!!(m.f||t.elim)):m))))avancer(t)});
+journees(c,t,M,ouvert)}
+if(!t.fini)el("button",M.length&&M.every(m=>m.valide)?"Clôturer la compétition":"Terminer",c,"or").onclick=()=>terminer(t);
+sur(c,"Supprimer la compétition",()=>{if(sauver("matchs",L("matchs").filter(m=>m.t!==id))&&sauver("tournois",L("tournois").filter(x=>x.id!==id)))aller("accueil")})},
+ancien(c){const f=el("form","",c);el("b","Ajouter un titre déjà gagné",f);const k=el("select","",f);CATS.forEach(x=>el("option",x,k));const q=choisir(f,"Vainqueur",L("joueurs").map(j=>j.id)),a=champ(f,"Saison ou date");el("button","Ajouter",f,"or");
+f.onsubmit=e=>{e.preventDefault();const w=Number(q.value),id=Date.now();if(sauver("tournois",[...L("tournois"),{id,nom:k.value,cat:k.value,part:[w],fini:true,ancien:true,champion:w,date:a.value.trim()}]))dire("Titre ajouté. Tu peux en ajouter un autre.")}},
+palmares(c){el("h2","Palmarès",c);CATS.forEach(k=>{const n={};L("joueurs").forEach(j=>{const x=titres(j.id).filter(t=>t.c===k).length;if(x)n[j.id]=x});const l=Object.entries(n).sort((x,y)=>y[1]-x[1]);if(!l.length)return;el("b",k,c);table(c,["#","Joueur","Titres"],l.map(([i,x],r)=>[r+1,z=>lien(z,Number(i)),"🏆".repeat(Math.min(x,5))+(x>5?" ×"+x:"")]))})},
+soulier(c){el("h2","Soulier d’or",c);const T=L("tournois").filter(t=>!t.ancien&&t.saison),S=[...new Set(T.map(t=>t.saison))];if(!S.length)el("p","Donne une saison à tes compétitions pour compter les buts.",c);
+S.reverse().forEach(sa=>{const ids=new Set(T.filter(t=>t.saison===sa).map(t=>t.id)),b={};L("matchs").filter(m=>m.valide&&!m.sim&&ids.has(m.t)).forEach(m=>{b[m.a]=(b[m.a]||0)+m.sa;b[m.b]=(b[m.b]||0)+m.sb});const l=Object.entries(b).filter(x=>J(Number(x[0]))).sort((x,y)=>y[1]-x[1]).slice(0,10);
+el("b","Saison "+sa,c);table(c,["#","Joueur","Buts"],l.map(([i,x],r)=>[r+1,z=>lien(z,Number(i)),x]));
+const deja=L("tournois").find(t=>t.ancien&&t.cat==="Soulier d’Or"&&t.date===sa);if(deja)el("p","👟 Attribué à "+nomJ(deja.champion),c);
+else if(l.length)sur(c,"Attribuer le Soulier d’or "+sa,()=>{if(l[1]&&l[1][1]===l[0][1])return dire("Égalité en tête.");const w=Number(l[0][0]);sauver("tournois",[...L("tournois"),{id:Date.now(),nom:"Soulier d’Or",cat:"Soulier d’Or",part:[w],fini:true,ancien:true,champion:w,date:sa}])})})},
+joueurs(c){const f=el("form","",c),n=champ(f,"Nom du joueur");el("span","Logo de son équipe (facultatif)",f);const l=el("input","",f);l.type="file";l.accept="image/*";el("button","Ajouter le joueur",f,"or");
+f.onsubmit=async e=>{e.preventDefault();let photo="";try{if(l.files[0])photo=await reduire(l.files[0])}catch{return dire("Image illisible.")}sauver("joueurs",[...L("joueurs"),{id:Date.now(),nom:n.value.trim(),photo}])};
+L("joueurs").forEach(j=>rang(c,j.nom,L("tournois").filter(t=>t.part.includes(j.id)).length+" tournoi(s)",()=>aller("joueur",j.id),j.id))},
+joueur(c,id){const j=J(id);if(!j)return aller("joueurs");const h=el("div","",c,"ligne");image(h,id);el("b",j.nom,h);
+onglets(c,["Profil","Palmarès","Stats","Versus","Matchs"]);const M=joues(id),s=bilan(id,M),T=L("tournois").filter(t=>t.part.includes(id)),G=T.filter(t=>t.champion===id);
+if(onglet==="Profil"){const pc=x=>s.j?" ("+Math.round(100*x/s.j)+" %)":"";const adv=m=>m.a===id?m.b:m.a,ec=m=>(m.a===id?1:-1)*(m.sa-m.sb);
+const recents=[...M].sort((x,y)=>(x.joue||x.id)-(y.joue||y.id)).slice(-10).reverse();
+el("p","Forme : "+(recents.map(m=>ec(m)>0?"✅":ec(m)<0?"❌":"➖").join(" ")||"aucun match"),c);
+table(c,["Bilan",""],[["Matchs joués",s.j],["Victoires",s.v+pc(s.v)],["Nuls",s.n+pc(s.n)],["Défaites",s.d+pc(s.d)]]);
+el("b","Palmarès",c);titresBO(id).forEach(b=>el("p","🥇 Ballon d’Or "+b.nom,c));G.forEach(t=>el("p","🏆 "+t.nom+", "+t.date,c));if(!G.length)el("p","Aucun titre pour le moment.",c);
+const plus=signe=>{const n={};M.filter(m=>ec(m)*signe>0).forEach(m=>n[adv(m)]=(n[adv(m)]||0)+1);return Object.entries(n).sort((x,y)=>y[1]-x[1])[0]};
+[[1,"Adversaire le plus battu"],[-1,"Adversaire qui l’a le plus battu"]].forEach(([sg,x])=>{const r=plus(sg);el("p",x+" : "+(r?nomJ(Number(r[0]))+" ("+r[1]+" fois)":"aucun"),c)});
+const tri=[...M].sort((x,y)=>ec(y)-ec(x));if(tri[0]&&ec(tri[0])>0){el("b","Plus large victoire",c);carte(c,tri[0])}if(tri.length&&ec(tri.at(-1))<0){el("b","Plus lourde défaite",c);carte(c,tri.at(-1))}
+if(recents.length){el("b","Derniers matchs",c);recents.forEach(m=>carte(c,m))}
+table(c,["Compétitions",""],[["Total",T.length],["En cours",T.filter(t=>!t.fini).length],["Terminées",T.filter(t=>t.fini).length],["Champion",G.length]]);
+const l=el("input","",c);l.type="file";l.accept="image/*";l.setAttribute("aria-label","Changer le logo");l.onchange=async()=>{try{const photo=await reduire(l.files[0]);sauver("joueurs",L("joueurs").map(x=>x.id===id?{...x,photo}:x))}catch{dire("Image illisible.")}};
+sur(c,"Supprimer le joueur",()=>{if(sauver("joueurs",L("joueurs").filter(x=>x.id!==id)))aller("joueurs")})}
+if(onglet==="Palmarès"){const P=titres(id);table(c,["Titre","Nombre"],CATS.map(k=>[k,P.filter(t=>t.c===k).length]));P.forEach(t=>el("p","🏆 "+t.c+(t.s?", "+t.s:""),c))}
+if(onglet==="Stats"){const moy=x=>s.j?(x/s.j).toFixed(2):"0";table(c,["Bilan",""],[["Matchs joués",s.j],["Victoires",s.v],["Nuls",s.n],["Défaites",s.d],["Buts pour",s.bp],["Buts pour par match",moy(s.bp)],["Buts contre",s.bc],["Buts contre par match",moy(s.bc)],["Différence",s.diff]]);
+const ecart=m=>(m.a===id?1:-1)*(m.sa-m.sb),tri=[...M].sort((x,y)=>ecart(y)-ecart(x));
+if(tri[0]&&ecart(tri[0])>0){el("b","Plus grande victoire",c);carte(c,tri[0])}const pire=tri.at(-1);if(pire&&ecart(pire)<0){el("b","Plus grande défaite",c);carte(c,pire)}}
+if(onglet==="Versus"){const q=choisir(c,"Choisir un adversaire",L("joueurs").map(x=>x.id).filter(x=>x!==id)),zone=el("div","",c);q.onchange=()=>{zone.textContent="";const o=Number(q.value);if(!o)return;const F=M.filter(m=>m.a===o||m.b===o),x=bilan(id,F),y=bilan(o,F);table(zone,[j.nom,"",nomJ(o)],[["j","Joués"],["v","Victoires"],["n","Nuls"],["d","Défaites"],["bp","Buts"],["diff","Différence"]].map(([k,t])=>[x[k],t,y[k]]))}}
+if(onglet==="Matchs"){[...M].reverse().forEach(m=>carte(c,m));if(!M.length)el("p","Aucun match joué.",c)}},
+ballon(c){const B=L("ballons"),ids=L("joueurs").map(j=>j.id);el("h2","Ballon d’Or",c);
+const maj=(id,fn)=>sauver("ballons",L("ballons").map(b=>b.id===id?fn(b):b));
+[...B].reverse().forEach(b=>{const d2=el("div","",c,"carte");el("h2",b.nom,d2);
+if(b.gagnant){const h=el("div","",d2,"ligne");image(h,b.gagnant);el("b","🥇 ",h);lien(h,b.gagnant)}
+if(b.cand.length){const S=points(b);if(b.gagnant){table(d2,["#","Joueur","Pts"],S.map(([i,p],k)=>[k+1,z=>lien(z,i),p]));el("button","Enregistrer l’image",d2,"or").onclick=()=>imageBallon(b)}
+else{if(b.votes.length){el("b","Classement provisoire ("+b.votes.length+" vote(s))",d2);table(d2,["#","Candidat","Pts","1er choix"],points(b).map(([i,p],k)=>[k+1,z=>{image(z,i);lien(z,i);z.firstChild.style.cssText="width:22px;height:22px;vertical-align:middle;margin-right:6px"},p,b.votes.filter(o=>o.choix[0]===i).length]));el("b","Comparaison des candidats",d2)}table(d2,["Candidat","J","V","Buts","Titres"],b.cand.map(i=>{const x=bilan(i,L("matchs"));return[z=>lien(z,i),x.j,x.v,x.bp,L("tournois").filter(t=>t.champion===i).length]}))}}
+if(!b.gagnant){const f=el("form","",d2),q=choisir(f,"Ajouter un candidat",ids.filter(i=>!b.cand.includes(i)));el("button","Ajouter",f);f.onsubmit=e=>{e.preventDefault();maj(b.id,x=>({...x,cand:[...x.cand,Number(q.value)]}))};
+const fp=el("form","",d2),ip=champ(fp,"Points par place");ip.value=b.pts.join(",");el("button","Changer les places et points",fp);fp.onsubmit=e=>{e.preventDefault();maj(b.id,x=>({...x,pts:lirePts(ip.value)}))};
+if(b.cand.length>1){const v=el("form","",d2);el("b","Vote ("+b.votes.length+" enregistrés)",v);const nom=champ(v,"Nom du votant"),ch=b.pts.slice(0,b.cand.length).map((_,k)=>{const s=choisir(v,(k?(k+1)+"e":"1er")+" choix",b.cand);s.required=!k;return s});el("button","Enregistrer le vote",v,"or");
+v.onsubmit=e=>{e.preventDefault();const choix=ch.map(s=>Number(s.value)),pleins=choix.filter(Boolean),n=nom.value.trim();if(!n)return;if(new Set(pleins).size<pleins.length)return dire("Choisis des joueurs différents.");if(b.votes.some(o=>o.nom.toLowerCase()===n.toLowerCase()))return dire("Ce votant a déjà voté.");maj(b.id,x=>({...x,votes:[...x.votes,{nom:n,choix}]}))}}
+sur(d2,"Clore et publier le gagnant",()=>{const S=points(b);if(!b.votes.length)return dire("Aucun vote enregistré.");if(S[1]&&S[0][1]===S[1][1])return dire("Égalité en tête : ajoute un votant.");maj(b.id,x=>({...x,gagnant:S[0][0]}))})}
+sur(d2,"Supprimer",()=>sauver("ballons",L("ballons").filter(x=>x.id!==b.id)))});
+const f=el("form","",c);el("b","Nouvelle édition",f);const n=champ(f,"Saison (ex. : 2026)");el("p","Points par place, séparés par des virgules. Ex. : 10,7,5,3,1",f);const pts=champ(f,"Points par place");el("button","Créer",f,"or");
+f.onsubmit=e=>{e.preventDefault();sauver("ballons",[...B,{id:Date.now(),nom:n.value.trim(),pts:lirePts(pts.value),cand:[],votes:[],gagnant:0}])};
+const a=el("form","",c);el("b","Ancien Ballon d’Or",a);const an=champ(a,"Saison"),g=choisir(a,"Gagnant",ids);el("button","Ajouter",a);a.onsubmit=e=>{e.preventDefault();sauver("ballons",[...B,{id:Date.now(),nom:an.value.trim(),pts:[],cand:[],votes:[],gagnant:Number(g.value)}])}},
+reglages(c){if(!admin){const f=el("form","",c);el("b","Connexion administrateur",f);const m=champ(f,"E-mail");m.type="email";const p=champ(f,"Mot de passe");p.type="password";el("button","Se connecter",f,"or");
+f.onsubmit=e=>{e.preventDefault();signInWithEmailAndPassword(auth,m.value.trim(),p.value).then(()=>aller("accueil")).catch(()=>dire("Connexion refusée : vérifie l’e-mail et le mot de passe."))};return}
+el("button","Se déconnecter",c).onclick=()=>signOut(auth);
+el("p","Logo officiel de la ligue : choisis une photo pour remplacer l’actuelle",c);if(logoOff){const i=el("img","",c);i.src=logoOff;i.alt="Logo actuel";i.style.cssText="width:120px;height:120px;display:block";sur(c,"Retirer le logo",()=>{majLogo("")})}const l=el("input","",c);l.type="file";l.accept="image/*";l.onchange=()=>{const r=new FileReader();r.onload=()=>{if(r.result.length>700000)return dire("Photo trop lourde : choisis-en une de moins de 500 Ko.");majLogo(r.result)};r.readAsDataURL(l.files[0])};
+el("b","Sauvegarde",c);const z=el("textarea","",c);z.setAttribute("aria-label","Sauvegarde");z.placeholder="Colle ici une sauvegarde pour la restaurer";
+el("button","Exporter (copier)",c).onclick=()=>{z.value=JSON.stringify(d);z.select();navigator.clipboard?.writeText(z.value).catch(()=>{})};
+sur(c,"Importer",()=>{let x;try{x=JSON.parse(z.value)}catch{}if(!x||!["joueurs","matchs","tournois"].every(k=>Array.isArray(x[k])))return dire("Sauvegarde non valide.");for(const k of ["joueurs","clubs","matchs","tournois","ballons"]){d[k]=d[k]||[];if(!sauver(k,x[k]||[]))return}dire("Sauvegarde restaurée.")})}
+};
+function voir(){const c=$("c");c.textContent="";$("retour").hidden=page[0]==="accueil";$("logo").hidden=!logoOff;if(logoOff)$("logo").src=logoOff;if(info)el("p",info,c).setAttribute("role","alert");vues[page[0]](c,page[1]);if(!admin&&page[0]!=="reglages"){c.querySelectorAll("form").forEach(f=>{if(f.querySelector("input,select,button"))f.remove()});c.querySelectorAll("input[type=file]").forEach(x=>x.remove());
+c.querySelectorAll("button").forEach(b=>{if(/^(\+$|Changer|Générer|Tirer|Simuler|Lancer|Tour suivant|Clôturer|Terminer|Supprimer|Clore|Retirer|Ancien titre|Attribuer)/.test(b.textContent))b.remove();else if(b.textContent==="Réglages")b.textContent="Admin"})}}
+$("retour").onclick=()=>{page=histo.pop()||["accueil"];if(page[0]==="nouveau"){page=["accueil"];nv=null}onglet="";info="";voir()};
+onAuthStateChanged(auth,u=>{admin=u?.uid===UID;voir()});
+const rafraichir=()=>{if(!document.activeElement?.matches?.("input,select,textarea"))voir()};
+for(const k of Object.keys(d))onSnapshot(collection(base,k),snap=>{try{charge.add(k);d[k]=snap.docs.flatMap(x=>JSON.parse(x.data().j)).sort((x,y)=>x.id-y.id)}catch{return}rafraichir()},()=>dire("Lecture impossible : publie les règles Firestore."));
+onSnapshot(doc(base,"reglages","logo"),x=>{logoOff=x.data()?.src||"";rafraichir()},()=>{});
+const lienComp=location.hash.match(/^#c=(\d+)$/);if(lienComp)page=["comp",Number(lienComp[1])];
+voir();
+</script>
+</body>
+</html>
